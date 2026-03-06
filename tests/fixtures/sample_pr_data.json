@@ -1,0 +1,40 @@
+{
+  "owner": "testorg",
+  "repo": "testrepo",
+  "number": 42,
+  "title": "Add user authentication middleware",
+  "body": "This PR adds JWT-based authentication middleware to the API layer.\n\n- Adds auth middleware\n- Updates route handlers to use auth\n- Adds tests for auth flow",
+  "author": "devuser",
+  "base_branch": "main",
+  "head_branch": "feature/auth-middleware",
+  "additions": 150,
+  "deletions": 20,
+  "changed_files": 6,
+  "files": [
+    {
+      "path": "src/middleware/auth.py",
+      "patch": "@@ -0,0 +1,45 @@\n+import jwt\n+from functools import wraps\n+\n+def require_auth(f):\n+    @wraps(f)\n+    def decorated(*args, **kwargs):\n+        token = request.headers.get('Authorization')\n+        if not token:\n+            return {'error': 'Missing token'}, 401\n+        try:\n+            data = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])\n+        except jwt.InvalidTokenError:\n+            return {'error': 'Invalid token'}, 401\n+        return f(*args, **kwargs)\n+    return decorated"
+    },
+    {
+      "path": "src/api/users.py",
+      "patch": "@@ -10,6 +10,7 @@\n+from src.middleware.auth import require_auth\n \n @app.route('/users')\n+@require_auth\n def get_users():"
+    },
+    {
+      "path": "src/api/orders.py",
+      "patch": "@@ -5,6 +5,7 @@\n+from src.middleware.auth import require_auth\n \n @app.route('/orders')\n+@require_auth\n def get_orders():"
+    },
+    {
+      "path": "tests/test_auth.py",
+      "patch": "@@ -0,0 +1,20 @@\n+import pytest\n+from src.middleware.auth import require_auth\n+\n+def test_missing_token():\n+    pass\n+\n+def test_invalid_token():\n+    pass"
+    },
+    {
+      "path": "requirements.txt",
+      "patch": "@@ -5,3 +5,4 @@\n flask==2.3.0\n requests==2.31.0\n+PyJWT==2.8.0"
+    },
+    {
+      "path": "package-lock.json",
+      "patch": null
+    }
+  ],
+  "diff": "diff --git a/src/middleware/auth.py b/src/middleware/auth.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/middleware/auth.py\n@@ -0,0 +1,45 @@\n+import jwt\n+from functools import wraps\n+\n+SECRET_KEY = 'hardcoded-secret-key-123'\n+\n+def require_auth(f):\n+    @wraps(f)\n+    def decorated(*args, **kwargs):\n+        token = request.headers.get('Authorization')\n+        if not token:\n+            return {'error': 'Missing token'}, 401\n+        try:\n+            data = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])\n+        except jwt.InvalidTokenError:\n+            return {'error': 'Invalid token'}, 401\n+        return f(*args, **kwargs)\n+    return decorated"
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "category": "security",
+    "severity": "critical",
+    "confidence": 95,
+    "file": "src/middleware/auth.py",
+    "line": 4,
+    "title": "Hardcoded secret key",
+    "body": "The JWT secret key is hardcoded as 'hardcoded-secret-key-123'. This should be loaded from environment variables.",
+    "suggestion": "Use os.environ.get('JWT_SECRET_KEY') instead of a hardcoded value.",
+    "specialist": "security"
+  },
+  {
+    "category": "bug",
+    "severity": "high",
+    "confidence": 90,
+    "file": "src/api/users.py",
+    "line": 12,
+    "title": "Broken import after module restructure",
+    "body": "The import path src.middleware.auth assumes the middleware directory exists, but the __init__.py is missing.",
+    "suggestion": "Add an __init__.py to src/middleware/",
+    "specialist": "cross_file"
+  },
+  {
+    "category": "test-gap",
+    "severity": "medium",
+    "confidence": 85,
+    "file": "src/middleware/auth.py",
+    "line": 6,
+    "title": "Auth decorator error paths untested",
+    "body": "The require_auth decorator has error handling for expired tokens and malformed headers, but test_auth.py only has placeholder tests.",
+    "suggestion": "Add tests for expired token, malformed header, and missing Authorization header.",
+    "specialist": "test_gaps"
+  },
+  {
+    "category": "dependency",
+    "severity": "low",
+    "confidence": 80,
+    "file": "requirements.txt",
+    "line": null,
+    "title": "PyJWT version pinning",
+    "body": "PyJWT==2.8.0 is pinned to an exact version. Consider using ~=2.8.0 to allow patch updates.",
+    "suggestion": "Change to PyJWT~=2.8.0",
+    "specialist": "dependencies"
+  },
+  {
+    "category": "architecture",
+    "severity": "medium",
+    "confidence": 70,
+    "file": "src/middleware/auth.py",
+    "line": 1,
+    "title": "Auth module location inconsistent",
+    "body": "Other middleware in the codebase lives under src/common/. Placing auth in src/middleware/ breaks the convention.",
+    "suggestion": "Move to src/common/auth.py to match existing patterns.",
+    "specialist": "architecture"
+  },
+  {
+    "category": "security",
+    "severity": "medium",
+    "confidence": 60,
+    "file": "src/api/users.py",
+    "line": 15,
+    "title": "Potential data exposure",
+    "body": "The get_users endpoint may expose sensitive user fields without filtering.",
+    "suggestion": "Add field filtering to exclude sensitive data like passwords.",
+    "specialist": "security"
+  }
+]
