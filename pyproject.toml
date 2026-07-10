@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "flow-deep-review-agent"
+name = "pr-deep-review-bot"
 version = "0.1.0"
 description = "Multi-agent deep PR reviewer with cross-file analysis, confidence scoring, and dedup"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [
-    { name = "Flow Team" }
+    { name = "Nishtha Arora" }
 ]
 
 dependencies = [
@@ -32,10 +32,10 @@ dev = [
 ]
 
 [project.scripts]
-flow-deep-review = "flow_deep_review.cli:app"
+pr-deep-review = "pr_deep_review_bot.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/flow_deep_review"]
+packages = ["src/pr_deep_review_bot"]
 
 [tool.ruff]
 target-version = "py311"

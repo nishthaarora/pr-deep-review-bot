@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from flow_deep_review.learnings.store import (
+from pr_deep_review_bot.learnings.store import (
     LearningRecord,
     MAX_RECORDS_PER_REPO,
     _prune_expired,
@@ -16,7 +16,7 @@ from flow_deep_review.learnings.store import (
     load_learnings,
     save_learnings,
 )
-from flow_deep_review.types import Finding, FindingCategory, Severity
+from pr_deep_review_bot.types import Finding, FindingCategory, Severity
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def tmp_learnings_dir(tmp_path):
     """Use a temp directory for learnings."""
     learnings_dir = str(tmp_path / "learnings")
     with patch.dict(os.environ, {"DEEP_REVIEW_LEARNINGS_DIR": learnings_dir}):
-        from flow_deep_review.config import reset_settings
+        from pr_deep_review_bot.config import reset_settings
         reset_settings()
         yield learnings_dir
         reset_settings()

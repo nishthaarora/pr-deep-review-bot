@@ -27,6 +27,7 @@ class PRState(BaseModel):
     reviewed_at: str | None = None
     head_sha: str
     result_file: str | None = None
+    pr_url: str | None = None
 
 
 class WatcherState:
@@ -110,6 +111,7 @@ class WatcherState:
             status=PRStatus.REVIEWING,
             first_seen=existing.first_seen if existing else now,
             head_sha=head_sha,
+            pr_url=f"https://github.com/{repo}/pull/{pr_number}",
         )
         self._save()
 

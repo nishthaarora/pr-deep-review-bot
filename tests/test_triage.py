@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from flow_deep_review.pipeline.triage import _build_diff_summary, _fallback_triage, run_triage
-from flow_deep_review.types import PRData
+from pr_deep_review_bot.pipeline.triage import _build_diff_summary, _fallback_triage, run_triage
+from pr_deep_review_bot.types import PRData
 
 
 class TestRunTriage:
@@ -19,7 +19,7 @@ class TestRunTriage:
         }
 
         # Patch run_agent at the module where it's imported
-        import flow_deep_review.pipeline.triage as triage_mod
+        import pr_deep_review_bot.pipeline.triage as triage_mod
         original = triage_mod.run_agent
         triage_mod.run_agent = mock_run_agent
 
@@ -40,7 +40,7 @@ class TestRunTriage:
             "error": "timeout",
         }
 
-        import flow_deep_review.pipeline.triage as triage_mod
+        import pr_deep_review_bot.pipeline.triage as triage_mod
         original = triage_mod.run_agent
         triage_mod.run_agent = mock_run_agent
 
@@ -62,7 +62,7 @@ class TestRunTriage:
             "error": None,
         }
 
-        import flow_deep_review.pipeline.triage as triage_mod
+        import pr_deep_review_bot.pipeline.triage as triage_mod
         original = triage_mod.run_agent
         triage_mod.run_agent = mock_run_agent
 

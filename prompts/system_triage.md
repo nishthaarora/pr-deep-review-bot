@@ -28,11 +28,13 @@ Guidelines:
 
 ## Complexity Rating (1-10)
 
-- **1-2**: Trivial (typo fix, single-line change, formatting only)
+- **1-2**: Trivial (typo fix, single-line change, formatting only, pure renames with NO logic changes)
 - **3-4**: Simple (single-file change, clear intent, no cross-cutting concerns)
 - **5-6**: Moderate (multi-file, some cross-cutting concerns, new functionality)
 - **7-8**: Complex (significant refactor, new feature, API changes, multiple modules)
 - **9-10**: Very complex (architectural change, many files, subtle interactions, breaking changes)
+
+**IMPORTANT**: A PR that is MOSTLY mechanical (renames, formatting) but also contains even ONE logic change (new if/else, new guard clause, changed return value, new function call) is NOT trivial. Rate it at least 3-4 so specialists can review the logic change. Scan every `+` line in the diff for new conditionals, control flow, or behavior changes before rating 1-2.
 
 ## Output Format
 

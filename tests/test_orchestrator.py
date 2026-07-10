@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from flow_deep_review.pipeline.orchestrator import SPECIALISTS, run_pipeline
-from flow_deep_review.types import (
+from pr_deep_review_bot.pipeline.orchestrator import SPECIALISTS, run_pipeline
+from pr_deep_review_bot.types import (
     FileClassification,
     Finding,
     FindingCategory,
@@ -44,17 +44,39 @@ def medium_complexity_triage():
 class TestShortCircuit:
     @pytest.mark.asyncio
     async def test_short_circuits_low_complexity(self, sample_pr_data, low_complexity_triage):
-        """Pipeline should short-circuit when complexity <= threshold."""
+        """Pipeline should short-circuit when complexity <= threshold and no logic changes."""
+        # Override the diff to be purely trivial (no logic changes)
+        sample_pr_data.diff = (
+            "diff --git a/README.md b/README.md\n"
+            "--- a/README.md\n"
+            "+++ b/README.md\n"
+            "@@ -1 +1 @@\n"
+            "-# Old Title\n"
+            "+# New Title\n"
+        )
         with (
-            patch("flow_deep_review.pipeline.orchestrator.fetch_pr_data", return_value=sample_pr_data),
-            patch("flow_deep_review.pipeline.orchestrator.fetch_existing_comments", return_value=[]),
-            patch("flow_deep_review.pipeline.orchestrator.run_triage", new_callable=AsyncMock, return_value=low_complexity_triage),
-            patch("flow_deep_review.pipeline.orchestrator.save_metrics"),
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_pr_data", return_value=sample_pr_data),
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_existing_comments", return_value=[]),
+            patch("pr_deep_review_bot.pipeline.orchestrator.run_triage", new_callable=AsyncMock, return_value=low_complexity_triage),
+            patch("pr_deep_review_bot.pipeline.orchestrator.save_metrics"),
         ):
             result = await run_pipeline("org/repo", 1, dry_run=True)
             assert result.stats.short_circuited is True
             assert result.findings == []
             assert result.stats.total_findings_raw == 0
+
+    @pytest.mark.asyncio
+    async def test_overrides_short_circuit_when_logic_changes(self, sample_pr_data, low_complexity_triage):
+        """Pipeline should NOT short-circuit when diff has logic changes, even if triage says low complexity."""
+        # sample_pr_data has a diff with if/return/try — should override short-circuit
+        with (
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_pr_data", return_value=sample_pr_data),
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_existing_comments", return_value=[]),
+            patch("pr_deep_review_bot.pipeline.orchestrator.run_triage", new_callable=AsyncMock, return_value=low_complexity_triage),
+            patch("pr_deep_review_bot.pipeline.orchestrator.save_metrics"),
+        ):
+            result = await run_pipeline("org/repo", 1, dry_run=True)
+            assert result.stats.short_circuited is False
 
 
 class TestSpecialistDispatch:
@@ -77,12 +99,12 @@ class TestSpecialistDispatch:
         cross_file_mock = AsyncMock(return_value=[])
 
         with (
-            patch("flow_deep_review.pipeline.orchestrator.fetch_pr_data", return_value=sample_pr_data),
-            patch("flow_deep_review.pipeline.orchestrator.fetch_existing_comments", return_value=[]),
-            patch("flow_deep_review.pipeline.orchestrator.run_triage", new_callable=AsyncMock, return_value=medium_complexity_triage),
-            patch("flow_deep_review.pipeline.orchestrator.run_synthesis", new_callable=AsyncMock) as mock_synthesis,
-            patch("flow_deep_review.pipeline.orchestrator.save_metrics"),
-            patch("flow_deep_review.pipeline.orchestrator._ensure_repo", return_value="/tmp/fake-repo"),
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_pr_data", return_value=sample_pr_data),
+            patch("pr_deep_review_bot.pipeline.orchestrator.fetch_existing_comments", return_value=[]),
+            patch("pr_deep_review_bot.pipeline.orchestrator.run_triage", new_callable=AsyncMock, return_value=medium_complexity_triage),
+            patch("pr_deep_review_bot.pipeline.orchestrator.run_synthesis", new_callable=AsyncMock) as mock_synthesis,
+            patch("pr_deep_review_bot.pipeline.orchestrator.save_metrics"),
+            patch("pr_deep_review_bot.pipeline.orchestrator._ensure_repo", return_value="/tmp/fake-repo"),
             patch.object(SPECIALISTS["security"], "analyze", security_mock),
             patch.object(SPECIALISTS["cross_file"], "analyze", cross_file_mock),
         ):

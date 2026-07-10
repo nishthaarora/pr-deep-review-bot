@@ -3,7 +3,7 @@
 import logging
 import re
 
-from flow_deep_review.types import Finding, FindingCategory
+from pr_deep_review_bot.types import Finding, FindingCategory
 
 log = logging.getLogger(__name__)
 

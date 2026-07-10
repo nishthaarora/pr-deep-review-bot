@@ -2,17 +2,18 @@
 
 import asyncio
 import logging
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
-from flow_deep_review.config import get_settings
-from flow_deep_review.github.comment_poster import post_review
-from flow_deep_review.github.existing_comments import fetch_existing_comments
-from flow_deep_review.github.pr_fetcher import fetch_pr_data
-from flow_deep_review.learnings.store import load_learnings, save_learnings
-from flow_deep_review.metrics.collector import save_metrics
-from flow_deep_review.types import Finding, FindingCategory, PRData, ReviewStats, Severity, SynthesisResult, TriageResult
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.github.comment_poster import post_review
+from pr_deep_review_bot.github.existing_comments import fetch_existing_comments
+from pr_deep_review_bot.github.pr_fetcher import fetch_pr_data
+from pr_deep_review_bot.learnings.store import load_learnings, save_learnings
+from pr_deep_review_bot.metrics.collector import save_metrics
+from pr_deep_review_bot.types import Finding, FindingCategory, PRData, ReviewStats, Severity, SynthesisResult, TriageResult
 
 from .specialists.architecture import ArchitectureSpecialist
 from .specialists.base import BaseSpecialist
@@ -73,7 +74,15 @@ async def run_pipeline(repo: str, pr_number: int, dry_run: bool = False) -> Synt
         f"files={len(triage.file_classifications)}"
     )
 
-    # Short-circuit if complexity is very low
+    # Short-circuit if complexity is very low AND diff has no logic changes
+    has_logic_additions = _diff_has_logic_changes(pr_data.diff)
+    if triage.complexity <= settings.short_circuit_complexity and has_logic_additions:
+        log.info(
+            f"[{pr_label}] Triage rated complexity {triage.complexity} but diff contains logic changes — "
+            f"overriding short-circuit, bumping to complexity 3"
+        )
+        triage.complexity = 3
+
     if triage.complexity <= settings.short_circuit_complexity:
         log.info(f"[{pr_label}] Short-circuiting: complexity {triage.complexity} <= {settings.short_circuit_complexity}")
         result = SynthesisResult(
@@ -280,8 +289,8 @@ async def _verify_findings_in_repo(
     this agent uses Grep/Read to find the actual code that's affected and reports
     concrete file:line evidence.
     """
-    from flow_deep_review.agents.sdk_client import extract_json_from_response, run_agent
-    from flow_deep_review.prompts.loader import load_prompt
+    from pr_deep_review_bot.agents.sdk_client import extract_json_from_response, run_agent
+    from pr_deep_review_bot.prompts.loader import load_prompt
 
     system_prompt = load_prompt("system_impact_verifier")
 
@@ -524,3 +533,39 @@ def _clone_repo(repo: str, branch: str) -> str | None:
     except subprocess.CalledProcessError as e:
         log.warning(f"Failed to clone repo: {e.stderr}. Tool-using specialists will run without repo access.")
         return None
+
+
+# Patterns that indicate logic changes (not just renames/formatting)
+_LOGIC_PATTERNS = re.compile(
+    r"^\+\s*"  # Added line
+    r"(?:"
+    r"if\s*\(|if\s+\w|"           # if statements
+    r"else\s*\{|else\s+if|"       # else/else-if
+    r"return\s+|"                  # return statements (new returns = behavior change)
+    r"throw\s+|"                   # throw statements
+    r"catch\s*\(|"                 # catch blocks
+    r"switch\s*\(|"               # switch statements
+    r"while\s*\(|for\s*\(|"       # loops
+    r"try\s*\{|"                   # try blocks
+    r"\?\s*$|"                     # ternary on added line
+    r"&&\s|"                       # logical AND (short-circuit logic)
+    r"\|\|\s"                      # logical OR
+    r")",
+    re.MULTILINE,
+)
+
+
+def _diff_has_logic_changes(diff: str) -> bool:
+    """Check if the diff contains added lines with logic changes.
+
+    Scans `+` lines (additions) for control flow keywords like if, else,
+    return, throw, try/catch, loops, ternaries. If any are found, the diff
+    has logic changes that shouldn't be short-circuited.
+    """
+    # Only look at added lines (start with +, not +++ file header)
+    for line in diff.split("\n"):
+        if line.startswith("+++"):
+            continue
+        if _LOGIC_PATTERNS.search(line):
+            return True
+    return False

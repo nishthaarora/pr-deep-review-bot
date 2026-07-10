@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from flow_deep_review.types import (
+from pr_deep_review_bot.types import (
     FileClassification,
     Finding,
     FindingCategory,

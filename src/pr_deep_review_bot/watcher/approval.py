@@ -5,10 +5,10 @@ import logging
 import subprocess
 from pathlib import Path
 
-from flow_deep_review.github.comment_poster import post_review
-from flow_deep_review.learnings.store import save_learnings
-from flow_deep_review.types import Finding, ReviewStats, SynthesisResult
-from flow_deep_review.watcher.state import WatcherState
+from pr_deep_review_bot.github.comment_poster import post_review
+from pr_deep_review_bot.learnings.store import save_learnings
+from pr_deep_review_bot.types import Finding, ReviewStats, SynthesisResult
+from pr_deep_review_bot.watcher.state import WatcherState
 
 log = logging.getLogger(__name__)
 

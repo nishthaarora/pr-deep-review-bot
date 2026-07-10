@@ -2,14 +2,14 @@
 
 import pytest
 
-from flow_deep_review.config import get_settings
-from flow_deep_review.pipeline.synthesis import (
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.pipeline.synthesis import (
     _deterministic_dedup,
     _generate_summary,
     _model_dedup,
     run_synthesis,
 )
-from flow_deep_review.types import Evidence, ExistingComment, Finding, FindingCategory, Severity
+from pr_deep_review_bot.types import Evidence, ExistingComment, Finding, FindingCategory, Severity
 
 
 class TestRunSynthesis:
@@ -90,7 +90,7 @@ class TestRunSynthesis:
         from unittest.mock import patch
 
         with patch.dict(os.environ, {"DEEP_REVIEW_MAX_COMMENTS": "2"}):
-            from flow_deep_review.config import reset_settings
+            from pr_deep_review_bot.config import reset_settings
             reset_settings()
             result = await run_synthesis(
                 findings=sample_findings,

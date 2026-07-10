@@ -5,13 +5,13 @@ from unittest.mock import mock_open, patch
 
 import pytest
 
-from flow_deep_review.pipeline.deterministic import (
+from pr_deep_review_bot.pipeline.deterministic import (
     _check_peer_dep_chain,
     _extract_removed_npm_packages,
     _get_remaining_packages,
     run_peer_dep_check,
 )
-from flow_deep_review.types import FindingCategory, Severity
+from pr_deep_review_bot.types import FindingCategory, Severity
 
 
 # -- Fixtures ----------------------------------------------------------------
@@ -125,7 +125,7 @@ def test_peer_dep_chain_detected():
     }
 
     with patch(
-        "flow_deep_review.pipeline.deterministic._npm_view_peer_deps",
+        "pr_deep_review_bot.pipeline.deterministic._npm_view_peer_deps",
         side_effect=_mock_npm_view,
     ):
         findings = _check_peer_dep_chain(removed, remaining)
@@ -152,7 +152,7 @@ def test_deduplicates_findings():
         return result
 
     with patch(
-        "flow_deep_review.pipeline.deterministic._npm_view_peer_deps",
+        "pr_deep_review_bot.pipeline.deterministic._npm_view_peer_deps",
         side_effect=mock_npm,
     ):
         findings = _check_peer_dep_chain(removed, remaining)
@@ -191,7 +191,7 @@ def test_finding_format():
     remaining = {"@pluralsight/ps-design-system-drawer": "^13.1.2"}
 
     with patch(
-        "flow_deep_review.pipeline.deterministic._npm_view_peer_deps",
+        "pr_deep_review_bot.pipeline.deterministic._npm_view_peer_deps",
         side_effect=_mock_npm_view,
     ):
         findings = _check_peer_dep_chain(removed, remaining)

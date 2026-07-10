@@ -8,10 +8,10 @@ import sys
 import typer
 from rich.console import Console
 
-from flow_deep_review import __version__
-from flow_deep_review.config import get_settings
+from pr_deep_review_bot import __version__
+from pr_deep_review_bot.config import get_settings
 
-app = typer.Typer(name="flow-deep-review", help="Multi-agent deep PR reviewer.")
+app = typer.Typer(name="pr-deep-review", help="Multi-agent deep PR reviewer.")
 console = Console()
 
 
@@ -113,7 +113,7 @@ def review(
         console.print("[yellow]Dry run — findings will not be posted[/yellow]")
 
     # Pipeline import deferred to avoid slow startup for --help
-    from flow_deep_review.pipeline.orchestrator import run_pipeline
+    from pr_deep_review_bot.pipeline.orchestrator import run_pipeline
 
     try:
         result = asyncio.run(run_pipeline(repo, pr_number, dry_run=dry_run))
@@ -140,8 +140,8 @@ def _save_to_pending(repo: str, pr_number: int, result) -> None:
     import json
     import subprocess
 
-    from flow_deep_review.watcher.approval import save_pending_result
-    from flow_deep_review.watcher.state import WatcherState
+    from pr_deep_review_bot.watcher.approval import save_pending_result
+    from pr_deep_review_bot.watcher.state import WatcherState
 
     settings = get_settings()
 
@@ -165,7 +165,7 @@ def _save_to_pending(repo: str, pr_number: int, result) -> None:
         f"\n[green]Saved {len(result.findings)} findings to pending folder[/green]"
     )
     console.print(f"[dim]{result_file}[/dim]")
-    console.print(f"[dim]Approve with: flow-deep-review approve {repo} {pr_number}[/dim]")
+    console.print(f"[dim]Approve with: pr-deep-review approve {repo} {pr_number}[/dim]")
 
 
 @app.command()
@@ -186,7 +186,7 @@ def watch(
     console.print(f"Poll interval: {settings.watch_poll_interval}s")
     console.print("[dim]Press Ctrl+C to stop[/dim]\n")
 
-    from flow_deep_review.watcher.daemon import WatcherDaemon
+    from pr_deep_review_bot.watcher.daemon import WatcherDaemon
 
     daemon = WatcherDaemon(settings)
     try:
@@ -200,8 +200,8 @@ def pending() -> None:
     """List pending reviews awaiting approval."""
     settings = get_settings()
 
-    from flow_deep_review.watcher.approval import list_pending
-    from flow_deep_review.watcher.state import WatcherState
+    from pr_deep_review_bot.watcher.approval import list_pending
+    from pr_deep_review_bot.watcher.state import WatcherState
 
     state = WatcherState(settings.watch_state_dir)
     items = list_pending(state)
@@ -229,8 +229,8 @@ def approve(
     """Post a pending review to GitHub."""
     settings = get_settings()
 
-    from flow_deep_review.watcher.approval import approve_review
-    from flow_deep_review.watcher.state import WatcherState
+    from pr_deep_review_bot.watcher.approval import approve_review
+    from pr_deep_review_bot.watcher.state import WatcherState
 
     state = WatcherState(settings.watch_state_dir)
     if approve_review(state, repo, pr_number):
@@ -248,8 +248,8 @@ def reject(
     """Discard a pending review."""
     settings = get_settings()
 
-    from flow_deep_review.watcher.approval import reject_review
-    from flow_deep_review.watcher.state import WatcherState
+    from pr_deep_review_bot.watcher.approval import reject_review
+    from pr_deep_review_bot.watcher.state import WatcherState
 
     state = WatcherState(settings.watch_state_dir)
     if reject_review(state, repo, pr_number):
@@ -262,4 +262,4 @@ def reject(
 @app.command()
 def version() -> None:
     """Print version info."""
-    console.print(f"flow-deep-review v{__version__}")
+    console.print(f"pr-deep-review v{__version__}")

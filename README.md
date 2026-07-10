@@ -1,9 +1,9 @@
-# Flow Deep Review Agent
+# PR Deep Review Bot
 
 Multi-agent deep PR reviewer with cross-file analysis, confidence scoring, and dedup.
 
 ## Usage
 
 ```bash
-uv run flow-deep-review review owner/repo 123 --dry-run
+uv run pr-deep-review review owner/repo 123 --dry-run
 ```

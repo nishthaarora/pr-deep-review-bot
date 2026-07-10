@@ -1,7 +1,7 @@
 """Tests for the quality gate evidence filter and dedup."""
 
-from flow_deep_review.pipeline.quality_gate import run_quality_gate, _deduplicate_near_duplicates
-from flow_deep_review.types import Evidence, Finding, FindingCategory, Severity
+from pr_deep_review_bot.pipeline.quality_gate import run_quality_gate, _deduplicate_near_duplicates
+from pr_deep_review_bot.types import Evidence, Finding, FindingCategory, Severity
 
 
 def _make_finding(

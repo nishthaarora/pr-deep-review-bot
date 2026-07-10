@@ -6,22 +6,22 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from flow_deep_review.types import (
+from pr_deep_review_bot.types import (
     Finding,
     FindingCategory,
     ReviewStats,
     Severity,
     SynthesisResult,
 )
-from flow_deep_review.watcher.approval import (
+from pr_deep_review_bot.watcher.approval import (
     approve_review,
     list_pending,
     load_pending_result,
     reject_review,
     save_pending_result,
 )
-from flow_deep_review.watcher.poller import OpenPR, filter_prs
-from flow_deep_review.watcher.state import PRStatus, WatcherState
+from pr_deep_review_bot.watcher.poller import OpenPR, filter_prs
+from pr_deep_review_bot.watcher.state import PRStatus, WatcherState
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +106,24 @@ def sample_prs() -> list[OpenPR]:
             changed_files=1,
             is_draft=False,
         ),
+        OpenPR(
+            number=5,
+            title="[Snyk] Security upgrade immutable from 4.3.7 to 4.3.8",
+            author="some-developer",
+            head_sha="eee555",
+            head_ref="snyk-fix-d842ff1cb72d25c221731701dbefa3c1",
+            changed_files=2,
+            is_draft=False,
+        ),
+        OpenPR(
+            number=6,
+            title="[Snyk] Upgrade lodash from 4.17.20 to 4.17.21",
+            author="some-developer",
+            head_sha="fff666",
+            head_ref="snyk-upgrade-abc123",
+            changed_files=1,
+            is_draft=False,
+        ),
     ]
 
 
@@ -117,11 +135,11 @@ class TestFilterPrs:
     def test_filters_drafts(self, sample_prs: list[OpenPR]) -> None:
         result = filter_prs(sample_prs, ignore_drafts=True)
         assert all(not pr.is_draft for pr in result)
-        assert len(result) == 3
+        assert len(result) == 3  # #1, #4 kept; #2 draft, #3 bot author, #5/#6 bot branch
 
     def test_keeps_drafts_when_disabled(self, sample_prs: list[OpenPR]) -> None:
         result = filter_prs(sample_prs, ignore_drafts=False)
-        assert len(result) == 4
+        assert len(result) == 4  # #1, #3, #4 kept + #2 draft kept; #5/#6 bot branch filtered
 
     def test_filters_bot_authors(self, sample_prs: list[OpenPR]) -> None:
         result = filter_prs(
@@ -130,7 +148,7 @@ class TestFilterPrs:
             ignore_drafts=False,
         )
         assert all(pr.author != "dependabot[bot]" for pr in result)
-        assert len(result) == 3
+        assert len(result) == 3  # #1, #2, #4 kept; #3 bot author, #5/#6 bot branch
 
     def test_filters_by_min_changed_files(self, sample_prs: list[OpenPR]) -> None:
         result = filter_prs(
@@ -150,6 +168,134 @@ class TestFilterPrs:
         )
         assert len(result) == 1
         assert result[0].number == 1
+
+    def test_filters_snyk_branch(self, sample_prs: list[OpenPR]) -> None:
+        result = filter_prs(sample_prs, ignore_drafts=False)
+        numbers = [pr.number for pr in result]
+        assert 5 not in numbers  # snyk-fix- branch
+        assert 6 not in numbers  # snyk-upgrade- branch
+
+    def test_filters_snyk_title(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="[Snyk] Fix some vulnerability",
+            author="human-dev",
+            head_sha="xyz",
+            head_ref="some-normal-branch",
+            changed_files=3,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 0
+
+    def test_filters_renovate_branch(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="Update dependency foo to v2",
+            author="human-dev",
+            head_sha="xyz",
+            head_ref="renovate/foo-2.x",
+            changed_files=3,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 0
+
+    def test_filters_dependabot_branch(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="Bump lodash from 4.17.20 to 4.17.21",
+            author="human-dev",
+            head_sha="xyz",
+            head_ref="dependabot/npm_and_yarn/lodash-4.17.21",
+            changed_files=1,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 0
+
+    def test_filters_production_base_branch(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="Release merge",
+            author="developer",
+            head_sha="xyz",
+            head_ref="release-1.0",
+            base_ref="production",
+            changed_files=10,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 0
+
+    def test_filters_staging_base_branch(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="Staging deploy",
+            author="developer",
+            head_sha="xyz",
+            head_ref="feature-x",
+            base_ref="staging",
+            changed_files=5,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 0
+
+    def test_allows_main_base_branch(self) -> None:
+        pr = OpenPR(
+            number=99,
+            title="Feature",
+            author="developer",
+            head_sha="xyz",
+            head_ref="feature-x",
+            base_ref="main",
+            changed_files=5,
+            is_draft=False,
+        )
+        result = filter_prs([pr], ignore_drafts=False)
+        assert len(result) == 1
+
+    def test_allowed_authors_keeps_only_listed(self, sample_prs: list[OpenPR]) -> None:
+        result = filter_prs(
+            sample_prs,
+            allowed_authors=["developer"],
+            ignore_drafts=False,
+        )
+        # Only PRs by "developer" kept: #1, #2, #4 (not #3 dependabot, #5/#6 bot branch)
+        assert all(pr.author == "developer" for pr in result)
+        assert len(result) == 3
+
+    def test_allowed_authors_case_insensitive(self) -> None:
+        pr = OpenPR(
+            number=1,
+            title="Feature",
+            author="JohnDoe",
+            head_sha="abc",
+            head_ref="feat",
+            changed_files=5,
+            is_draft=False,
+        )
+        result = filter_prs([pr], allowed_authors=["johndoe"], ignore_drafts=False)
+        assert len(result) == 1
+
+    def test_allowed_authors_empty_means_no_filter(self, sample_prs: list[OpenPR]) -> None:
+        result_with_none = filter_prs(sample_prs, allowed_authors=None, ignore_drafts=False)
+        result_with_empty = filter_prs(sample_prs, allowed_authors=[], ignore_drafts=False)
+        assert len(result_with_none) == len(result_with_empty)
+
+    def test_allowed_authors_rejects_unlisted(self) -> None:
+        pr = OpenPR(
+            number=1,
+            title="Feature",
+            author="outsider",
+            head_sha="abc",
+            head_ref="feat",
+            changed_files=5,
+            is_draft=False,
+        )
+        result = filter_prs([pr], allowed_authors=["insider"], ignore_drafts=False)
+        assert len(result) == 0
 
 
 # ---------------------------------------------------------------------------
@@ -229,7 +375,7 @@ class TestApproveReview:
         result_file = save_pending_result(state_dir, "owner/repo", 42, sample_synthesis)
         state.mark_pending_approval("owner/repo", 42, result_file)
 
-        with patch("flow_deep_review.watcher.approval.post_review") as mock_post:
+        with patch("pr_deep_review_bot.watcher.approval.post_review") as mock_post:
             success = approve_review(state, "owner/repo", 42)
 
         assert success is True

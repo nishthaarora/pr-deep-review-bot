@@ -4,7 +4,7 @@ import json
 import logging
 import subprocess
 
-from flow_deep_review.types import PRData, PRFile
+from pr_deep_review_bot.types import PRData, PRFile
 
 log = logging.getLogger(__name__)
 

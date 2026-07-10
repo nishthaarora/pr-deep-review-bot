@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from flow_deep_review.config import reset_settings
-from flow_deep_review.types import (
+from pr_deep_review_bot.config import reset_settings
+from pr_deep_review_bot.types import (
     ExistingComment,
     FileClassification,
     Finding,
@@ -83,7 +83,7 @@ def sample_existing_comments() -> list[ExistingComment]:
 @pytest.fixture
 def mock_run_agent():
     """Mock the run_agent function to avoid real Claude calls."""
-    with patch("flow_deep_review.agents.sdk_client.run_agent", new_callable=AsyncMock) as mock:
+    with patch("pr_deep_review_bot.agents.sdk_client.run_agent", new_callable=AsyncMock) as mock:
         mock.return_value = {
             "result": "",
             "tools_used": [],

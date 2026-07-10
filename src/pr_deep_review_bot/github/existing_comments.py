@@ -4,7 +4,7 @@ import json
 import logging
 import subprocess
 
-from flow_deep_review.types import ExistingComment
+from pr_deep_review_bot.types import ExistingComment
 
 log = logging.getLogger(__name__)
 

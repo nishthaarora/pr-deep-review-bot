@@ -3,10 +3,10 @@
 import logging
 import re
 
-from flow_deep_review.agents.sdk_client import extract_json_from_response, run_agent
-from flow_deep_review.config import get_settings
-from flow_deep_review.prompts.loader import load_prompt
-from flow_deep_review.types import (
+from pr_deep_review_bot.agents.sdk_client import extract_json_from_response, run_agent
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.prompts.loader import load_prompt
+from pr_deep_review_bot.types import (
     ExistingComment,
     FileClassification,
     Finding,

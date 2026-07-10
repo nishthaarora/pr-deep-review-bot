@@ -4,7 +4,7 @@ import json
 import logging
 import subprocess
 
-from flow_deep_review.types import Finding, SynthesisResult
+from pr_deep_review_bot.types import Finding, SynthesisResult
 
 log = logging.getLogger(__name__)
 

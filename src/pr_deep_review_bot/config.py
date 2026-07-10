@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     short_circuit_complexity: int = Field(default=2, description="Skip specialists if complexity <= this")
 
     # GitHub settings
-    github_username: str = Field(default="flow-deep-review[bot]", description="Bot username for dedup")
+    github_username: str = Field(default="pr-deep-review[bot]", description="Bot username for dedup")
 
     # Output settings
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(default="INFO", description="Logging level")
@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     watch_auto_post: bool = Field(default=False, description="False = approval mode, True = auto-post reviews")
     watch_state_dir: str = Field(default_factory=lambda: f"{_DEFAULT_DATA_DIR}/watcher", description="Directory for watcher state and pending reviews")
     watch_ignore_authors: str = Field(default="dependabot[bot],renovate[bot]", description="Comma-separated PR authors to ignore")
+    watch_allowed_authors: str = Field(default="", description="Comma-separated PR authors to allow (allowlist). If set, only these authors' PRs are reviewed.")
     watch_ignore_drafts: bool = Field(default=True, description="Skip draft PRs")
 
     @property
@@ -75,6 +76,10 @@ class Settings(BaseSettings):
     @property
     def watch_ignore_authors_list(self) -> list[str]:
         return [s.strip() for s in self.watch_ignore_authors.split(",") if s.strip()]
+
+    @property
+    def watch_allowed_authors_list(self) -> list[str]:
+        return [s.strip() for s in self.watch_allowed_authors.split(",") if s.strip()]
 
     def get_threshold(self, category: str) -> int:
         """Get confidence threshold for a finding category."""

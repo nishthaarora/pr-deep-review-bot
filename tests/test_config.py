@@ -3,7 +3,7 @@
 import os
 from unittest.mock import patch
 
-from flow_deep_review.config import Settings, get_settings, reset_settings
+from pr_deep_review_bot.config import Settings, get_settings, reset_settings
 
 
 class TestSettings:

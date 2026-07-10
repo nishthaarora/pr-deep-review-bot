@@ -1,31 +1,19 @@
-"""Database schema and migration specialist (sonnet + repo tools + optional DB access)."""
+"""Architecture and convention enforcement specialist (sonnet + repo tools)."""
 
 import logging
-import re
 
-from flow_deep_review.agents.sdk_client import extract_json_from_response, run_agent
-from flow_deep_review.config import get_settings
-from flow_deep_review.prompts.loader import load_prompt
-from flow_deep_review.types import Finding, FindingCategory, PRData, Severity, TriageResult
+from pr_deep_review_bot.agents.sdk_client import extract_json_from_response, run_agent
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.prompts.loader import load_prompt
+from pr_deep_review_bot.types import Finding, FindingCategory, PRData, Severity, TriageResult
 
 from .base import BaseSpecialist, _parse_evidence
 
 log = logging.getLogger(__name__)
 
-# Patterns that indicate schema/migration files
-_SCHEMA_PATTERNS = re.compile(
-    r"(\.sql$|migrat|liquibase|alembic|schema|flyway|changeset|changelog)",
-    re.IGNORECASE,
-)
 
-
-def _is_schema_file(path: str) -> bool:
-    """Check if a file path looks like a migration or schema file."""
-    return bool(_SCHEMA_PATTERNS.search(path))
-
-
-class SchemaSpecialist(BaseSpecialist):
-    name = "schema"
+class ArchitectureSpecialist(BaseSpecialist):
+    name = "architecture"
     uses_tools = True
 
     async def analyze(
@@ -34,44 +22,39 @@ class SchemaSpecialist(BaseSpecialist):
     ) -> list[Finding]:
         settings = get_settings()
 
-        # Only run if PR touches migration/schema files
-        schema_files = [f for f in self.relevant_files(triage) if _is_schema_file(f)]
-        if not schema_files:
-            log.info("No schema/migration files in PR, skipping schema specialist")
+        changed_files = self.relevant_files(triage)
+        if not changed_files:
             return []
 
-        system_prompt = load_prompt("system_schema")
+        system_prompt = load_prompt("system_architecture")
 
-        file_list = "\n".join(f"- {f}" for f in schema_files)
+        high_risk = self.high_risk_files(triage)
+        file_list_items = []
+        for f in changed_files:
+            marker = " ⚠️ HIGH RISK" if f in high_risk else ""
+            file_list_items.append(f"- {f}{marker}")
+        file_list = "\n".join(file_list_items)
 
         instructions = (
-            "Analyze the migration/schema files in this PR for safety issues.\n"
-            "Read each migration file to understand the proposed changes.\n"
+            "Check the changed files against the codebase's existing patterns. Focus on HIGH RISK files first.\n"
+            "Use Grep to search for patterns (more efficient than reading whole files).\n"
+            "Use Read with offset/limit for specific sections — do NOT read entire large files.\n"
+            "Flag pattern violations, circular dependencies, layer violations, "
+            "and naming inconsistencies — but only things you can verify by reading the existing code."
         )
-        if mcp_servers:
-            instructions += (
-                "You have access to the staging database via the mcp__postgres-preprod__query tool.\n"
-                "Use it to verify schema changes against the actual database state.\n"
-                "Query information_schema to check FK constraints, column types, and indexes.\n"
-            )
-        else:
-            instructions += (
-                "No database access is available. Analyze migration files for potential issues "
-                "and flag them at lower confidence.\n"
-            )
         if learnings_context:
             instructions += f"\n\n{learnings_context}"
 
         user_prompt = load_prompt(
             "user_specialist",
-            specialist="database schema and migration safety",
+            specialist="architecture and convention enforcement",
             title=pr_data.title,
             diff=pr_data.diff,
             file_list=file_list,
             instructions=instructions,
         )
 
-        log.info(f"Running schema analysis on {len(schema_files)} files (db_access={bool(mcp_servers)})")
+        log.info(f"Running architecture analysis on {len(changed_files)} files")
 
         allowed_tools = ["Read", "Grep", "Glob"]
         if mcp_servers:
@@ -89,7 +72,7 @@ class SchemaSpecialist(BaseSpecialist):
         )
 
         if result["error"]:
-            log.error(f"Schema specialist failed: {result['error']}")
+            log.error(f"Architecture specialist failed: {result['error']}")
             return []
 
         return self._parse_findings(result["result"])
@@ -97,7 +80,7 @@ class SchemaSpecialist(BaseSpecialist):
     def _parse_findings(self, response: str) -> list[Finding]:
         parsed = extract_json_from_response(response)
         if not parsed:
-            log.warning("Schema specialist returned no JSON")
+            log.warning("Architecture specialist returned no JSON")
             return []
 
         findings_data = parsed.get("findings", [])
@@ -113,7 +96,7 @@ class SchemaSpecialist(BaseSpecialist):
                     confidence=int(f.get("confidence", 70)),
                     file=f.get("file", "unknown"),
                     line=f.get("line"),
-                    title=f.get("title", "Schema issue"),
+                    title=f.get("title", "Architecture issue"),
                     body=f.get("body", ""),
                     suggestion=f.get("suggestion"),
                     specialist=self.name,
@@ -122,5 +105,5 @@ class SchemaSpecialist(BaseSpecialist):
             except (ValueError, KeyError) as e:
                 log.warning(f"Skipping malformed finding: {e}")
 
-        log.info(f"Schema specialist produced {len(findings)} findings")
+        log.info(f"Architecture specialist produced {len(findings)} findings")
         return findings

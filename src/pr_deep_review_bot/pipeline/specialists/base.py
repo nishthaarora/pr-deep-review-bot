@@ -3,7 +3,7 @@
 import logging
 from abc import ABC, abstractmethod
 
-from flow_deep_review.types import Evidence, Finding, PRData, TriageResult
+from pr_deep_review_bot.types import Evidence, Finding, PRData, TriageResult
 
 log = logging.getLogger(__name__)
 

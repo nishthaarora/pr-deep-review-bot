@@ -22,8 +22,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from flow_deep_review.config import get_settings
-from flow_deep_review.types import Finding, FindingCategory, Severity
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.types import Finding, FindingCategory, Severity
 
 log = logging.getLogger(__name__)
 

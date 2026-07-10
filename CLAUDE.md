@@ -1,4 +1,4 @@
-# Flow Deep Review Agent
+# PR Deep Review Bot
 
 Multi-agent deep PR reviewer that catches cross-file breakage, security vulnerabilities, convention violations, test gaps, and dependency issues that single-pass reviewers miss.
 
@@ -42,7 +42,7 @@ Save metrics + learnings
 ## Project Structure
 
 ```
-src/flow_deep_review/
+src/pr_deep_review_bot/
 ├── cli.py                          # Typer CLI entry point
 ├── config.py                       # Pydantic BaseSettings (DEEP_REVIEW_* env vars)
 ├── types.py                        # All data models (Finding, PRData, TriageResult, etc.)
@@ -86,10 +86,10 @@ prompts/                            # Markdown prompt templates
 uv sync
 
 # Run (dry run)
-uv run flow-deep-review review owner/repo 123 --dry-run --verbose
+uv run pr-deep-review review owner/repo 123 --dry-run --verbose
 
 # Run (posts to PR)
-uv run flow-deep-review review owner/repo 123 --verbose
+uv run pr-deep-review review owner/repo 123 --verbose
 
 # Tests
 uv run python -m pytest tests/ -v

@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 
-from flow_deep_review.types import Finding, FindingCategory, Severity
+from pr_deep_review_bot.types import Finding, FindingCategory, Severity
 
 log = logging.getLogger(__name__)
 

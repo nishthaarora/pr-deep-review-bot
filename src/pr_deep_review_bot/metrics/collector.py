@@ -4,8 +4,8 @@ import json
 import logging
 from pathlib import Path
 
-from flow_deep_review.config import get_settings
-from flow_deep_review.types import ReviewStats
+from pr_deep_review_bot.config import get_settings
+from pr_deep_review_bot.types import ReviewStats
 
 log = logging.getLogger(__name__)
 

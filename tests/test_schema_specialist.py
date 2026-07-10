@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from flow_deep_review.pipeline.specialists.schema import SchemaSpecialist, _is_schema_file
-from flow_deep_review.pipeline.triage import _fallback_triage
-from flow_deep_review.types import (
+from pr_deep_review_bot.pipeline.specialists.schema import SchemaSpecialist, _is_schema_file
+from pr_deep_review_bot.pipeline.triage import _fallback_triage
+from pr_deep_review_bot.types import (
     FileClassification,
     Finding,
     PRData,
@@ -117,7 +117,7 @@ class TestSchemaSpecialist:
             "error": None,
         }
 
-        import flow_deep_review.pipeline.specialists.schema as schema_mod
+        import pr_deep_review_bot.pipeline.specialists.schema as schema_mod
         original = schema_mod.run_agent
         schema_mod.run_agent = mock_run_agent
 
@@ -159,7 +159,7 @@ class TestSchemaSpecialist:
             "error": None,
         }
 
-        import flow_deep_review.pipeline.specialists.schema as schema_mod
+        import pr_deep_review_bot.pipeline.specialists.schema as schema_mod
         original = schema_mod.run_agent
         schema_mod.run_agent = mock_run_agent
 
@@ -187,7 +187,7 @@ class TestSchemaSpecialist:
             "error": "timeout",
         }
 
-        import flow_deep_review.pipeline.specialists.schema as schema_mod
+        import pr_deep_review_bot.pipeline.specialists.schema as schema_mod
         original = schema_mod.run_agent
         schema_mod.run_agent = mock_run_agent
 
@@ -206,7 +206,7 @@ class TestSchemaSpecialist:
             "error": None,
         }
 
-        import flow_deep_review.pipeline.specialists.schema as schema_mod
+        import pr_deep_review_bot.pipeline.specialists.schema as schema_mod
         original = schema_mod.run_agent
         schema_mod.run_agent = mock_run_agent
 
